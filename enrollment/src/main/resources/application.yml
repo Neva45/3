@@ -1,0 +1,34 @@
+server:
+  port: 8082
+  shutdown: graceful
+
+spring:
+  application:
+    name: enrollment
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+catalog:
+  base-url: http://localhost:8081
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true # Включает /readiness и /liveness
+      show-details: always
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  tracing:
+    sampling:
+      probability: 1.0 # Трассируем 100% запросов (для учебных целей)
+    export:
+      zipkin:
+        endpoint: http://zipkin:9411/api/v2/spans # Адрес Zipkin внутри Docker-сети
+
+logging:
+  pattern:
+    correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-}] "
+  include-application-name: false

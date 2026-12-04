@@ -1,0 +1,78 @@
+version: '3.8'
+
+services:
+  # База данных из 2-й лабораторной
+  postgres:
+    image: postgres:16-alpine
+    container_name: platform-postgres
+    environment:
+      POSTGRES_DB: platform
+      POSTGRES_USER: platform
+      POSTGRES_PASSWORD: secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - platform-network
+
+  # Платформа из 2-й лабораторной
+  platform:
+    build:
+      context: ../2            # Контекст — вся папка 2
+      dockerfile: edu_plat/Dockerfile # Путь к Dockerfile внутри папки 2
+    container_name: platform-app
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/platform
+      SPRING_DATASOURCE_USERNAME: platform
+      SPRING_DATASOURCE_PASSWORD: secret
+    depends_on:
+      - postgres
+    networks:
+      - platform-network 
+
+  # Сервис Catalog
+  catalog:
+    build:
+      context: ./catalog
+    container_name: catalog-app
+    ports:
+      - "8081:8081"
+    stop_grace_period: 30s  
+    networks:
+      - platform-network
+
+  # Сервис Enrollment
+  enrollment:
+    build:
+      context: ./enrollment
+    container_name: enrollment-app
+    ports:
+      - "8082:8082"
+    stop_grace_period: 30s  
+    environment:
+      # Обращаемся к catalog по имени сервиса!
+      CATALOG_BASE_URL: http://catalog:8081
+    depends_on:
+      - catalog
+    networks:
+      - platform-network
+
+  zipkin:
+    image: openzipkin/zipkin:latest
+    container_name: zipkin
+    ports:
+      - "9411:9411"
+    networks:
+      - platform-network
+
+# Описание именованного тома для БД
+volumes:
+  pgdata:
+
+# Описание внутренней сети
+networks:
+  platform-network:
+    driver: bridge
