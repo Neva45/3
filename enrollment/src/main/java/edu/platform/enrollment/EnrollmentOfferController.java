@@ -4,6 +4,7 @@ import edu.platform.enrollment.dto.CourseOffer;
 import edu.platform.enrollment.dto.EnrollmentOffer;
 import edu.platform.enrollment.exception.CatalogUnavailableException;
 import edu.platform.enrollment.exception.CourseNotFoundException;
+import edu.platform.enrollment.dto.QuizInfo;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -62,5 +63,18 @@ public class EnrollmentOfferController {
                 .doOnError(error -> meterRegistry.counter("enrollment_requests_total", 
                         "operation", "get_enrollment_offer", 
                         "result", "error").increment());
+    }
+
+        // Добавьте этот метод в EnrollmentOfferController
+    @GetMapping("/quiz") // <-- Должно быть именно так
+    public Mono<QuizInfo> getQuizInfo(@RequestParam Long courseId) {
+        return catalogWebClient.get()
+                .uri("/api/courses/{id}/quiz", courseId)
+                .retrieve()
+                .bodyToMono(QuizInfo.class)
+                .onErrorMap(WebClientResponseException.NotFound.class, 
+                    ex -> new CourseNotFoundException(courseId))
+                .onErrorMap(WebClientRequestException.class, 
+                    ex -> new CatalogUnavailableException("Catalog service is unavailable"));
     }
 }

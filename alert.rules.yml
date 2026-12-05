@@ -1,0 +1,16 @@
+groups:
+  - name: spring-boot-alerts
+    rules:
+      - alert: HighErrorRate
+        # Вычисляем долю ошибочных запросов за 5 минут
+        expr: |
+          sum(rate(enrollment_requests_total{result="error"}[5m])) 
+          / 
+          sum(rate(enrollment_requests_total[5m])) 
+          > 0.20
+        for: 30s # Алерт сработает, если условие держится 30 секунд (для ускорения проверки)
+        labels:
+          severity: critical
+        annotations:
+          summary: "Высокий процент ошибок в enrollment (>20%)"
+          description: "Доля ошибок за последние 5 минут превысила 20%."
