@@ -7,6 +7,7 @@ import edu.platform.enrollment.exception.GlobalExceptionHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.webflux.test.autoconfigure.WebFluxTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
@@ -25,6 +26,7 @@ import static org.mockito.Mockito.when;
 
 // @WebFluxTest загружает только контроллеры WebFlux, не поднимая всю базу и конфигурацию
 @WebFluxTest(controllers = EnrollmentOfferController.class)
+@AutoConfigureMetrics
 @Import(GlobalExceptionHandler.class) // Подключаем наш обработчик ошибок
 class EnrollmentOfferControllerTest {
 
@@ -46,13 +48,20 @@ class EnrollmentOfferControllerTest {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
-        // Настраиваем Mockito, чтобы WebClient вел себя предсказуемо
         requestHeadersUriSpec = mock(WebClient.RequestHeadersUriSpec.class);
-        requestHeadersSpec = mock(WebClient.RequestHeadersSpec.class);
-        responseSpec = mock(WebClient.ResponseSpec.class);
+        requestHeadersSpec    = mock(WebClient.RequestHeadersSpec.class);
+        responseSpec          = mock(WebClient.ResponseSpec.class);
 
         when(catalogWebClient.get()).thenReturn(requestHeadersUriSpec);
-        when(requestHeadersUriSpec.uri(anyString(), any(Object.class))).thenReturn(requestHeadersSpec);
+
+        // Перегрузка uri(Function<UriBuilder, URI>) — её и вызывает контроллер
+        when(requestHeadersUriSpec.uri(any(java.util.function.Function.class)))
+                .thenReturn(requestHeadersSpec);
+
+        // Перегрузка uri(String, Object...) — на случай, если контроллер где-то её использует
+        when(requestHeadersUriSpec.uri(anyString(), any(Object[].class)))
+                .thenReturn(requestHeadersSpec);
+
         when(requestHeadersSpec.retrieve()).thenReturn(responseSpec);
     }
 

@@ -59,14 +59,13 @@ public class EnrollmentOfferController {
                 .doOnSuccess(offer -> meterRegistry.counter("enrollment_requests_total", 
                         "operation", "get_enrollment_offer", 
                         "result", "success").increment())
-                // Фиксируем ошибку (404, 503, 500 - неважно, главное что это ошибка)
+                // Фиксируем ошибку
                 .doOnError(error -> meterRegistry.counter("enrollment_requests_total", 
                         "operation", "get_enrollment_offer", 
                         "result", "error").increment());
     }
 
-        // Добавьте этот метод в EnrollmentOfferController
-    @GetMapping("/quiz") // <-- Должно быть именно так
+    @GetMapping("/quiz")
     public Mono<QuizInfo> getQuizInfo(@RequestParam Long courseId) {
         return catalogWebClient.get()
                 .uri("/api/courses/{id}/quiz", courseId)
